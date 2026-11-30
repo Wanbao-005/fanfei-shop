@@ -1,0 +1,13 @@
+/runtime/
+/node_modules/
+.env
+.env.*
+!.env.example
+*.log
+**/target/
+**/logs/
+**/lili-logs/
+**/data/uploads/
+**/.idea/
+**/*.class
+/deployment/volumes/

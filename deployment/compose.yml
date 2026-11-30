@@ -1,0 +1,87 @@
+name: fanfei-shop
+services:
+  mysql:
+    image: mysql:8.0.30
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Run the environment initializer first}
+      MYSQL_DATABASE: lilishop
+      MYSQL_USER: ${MYSQL_USER:-fanfei}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:?Run the environment initializer first}
+    ports:
+      - "127.0.0.1:13307:3306"
+    volumes:
+      - mysql-data:/var/lib/mysql
+      - ../database/001-schema.sql:/docker-entrypoint-initdb.d/001-schema.sql:ro
+      - ../database/002-site.sql:/docker-entrypoint-initdb.d/002-site.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "MYSQL_PWD=$$MYSQL_ROOT_PASSWORD mysql -uroot -e 'SELECT 1' >/dev/null 2>&1"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+    restart: unless-stopped
+  redis:
+    image: redis:7.0.4
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?Run the environment initializer first}
+    command: ["sh", "-c", "exec redis-server --appendonly yes --requirepass \"$$REDIS_PASSWORD\""]
+    ports:
+      - "127.0.0.1:16379:6379"
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD-SHELL", "REDISCLI_AUTH=$$REDIS_PASSWORD redis-cli ping | grep -q PONG"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+  buyer:
+    profiles: [apps]
+    build:
+      context: ../backend
+      dockerfile: ../deployment/Dockerfile
+      args:
+        MODULE: buyer-api
+    environment: &backend-env
+      DB_URL: jdbc:mysql://mysql:3306/lilishop?useUnicode=true&characterEncoding=UTF-8&serverTimezone=UTC&allowPublicKeyRetrieval=true&useSSL=false
+      MYSQL_USER: ${MYSQL_USER:-fanfei}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:?Run the environment initializer first}
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?Run the environment initializer first}
+      LILI_JWT_SECRET: ${LILI_JWT_SECRET:?Run the environment initializer first}
+      LILI_MESSAGE_CONSUMER_ENABLED: "false"
+    depends_on: &backend-dependencies
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:18898:8888"
+    restart: unless-stopped
+  manager:
+    profiles: [apps]
+    build:
+      context: ../backend
+      dockerfile: ../deployment/Dockerfile
+      args:
+        MODULE: manager-api
+    environment: *backend-env
+    depends_on: *backend-dependencies
+    ports:
+      - "127.0.0.1:18897:8887"
+    restart: unless-stopped
+  im:
+    profiles: [apps]
+    build:
+      context: ../backend
+      dockerfile: ../deployment/Dockerfile
+      args:
+        MODULE: im-api
+    environment: *backend-env
+    depends_on: *backend-dependencies
+    ports:
+      - "127.0.0.1:18895:8885"
+    restart: unless-stopped
+volumes:
+  mysql-data:
+  redis-data:

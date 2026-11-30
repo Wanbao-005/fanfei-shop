@@ -1,0 +1,19 @@
+# ===================================================================
+# 管理端服务 (manager-api) - 测试环境配置 (Profile: test)
+# 作用说明：
+# 适用于自动化测试、CI/CD 流水线或独立测试服务器部署
+# ===================================================================
+
+spring:
+  # Redis 缓存与分布式锁配置（测试环境）
+  data:
+    redis:
+      host: "${REDIS_HOST:127.0.0.1}"
+      port: ${REDIS_PORT:16379}
+      password: "${REDIS_PASSWORD}"
+
+  # 主业务数据库连接配置（测试环境）
+  datasource:
+    url: "${DB_URL:jdbc:mysql://127.0.0.1:13307/lilishop?useUnicode=true&characterEncoding=UTF-8&serverTimezone=UTC&allowPublicKeyRetrieval=true&useSSL=false}"
+    username: "${MYSQL_USER:fanfei}"
+    password: "${MYSQL_PASSWORD}"

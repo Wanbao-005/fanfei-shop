@@ -1,0 +1,6 @@
+**/target
+**/logs
+**/lili-logs
+.git
+.env
+config
